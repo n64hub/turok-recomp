@@ -88,7 +88,10 @@ void t1::init_config() {
     general_options.has_rumble_strength = true;
     general_options.has_gyro_sensitivity = true;
     general_options.has_mouse_sensitivity = true;
-    recompui::config::create_general_tab(general_options);
+    recomp::config::Config& general = recompui::config::create_general_tab(general_options);
+    // Look Spring (lib/turok-engine's docs/mouse_look.md): Original gives back the stick's own look up and down, which
+    // springs back level, in place of the engine's held one.
+    turok::add_look_spring_option(general);
     recompui::config::create_controls_tab();
     // RT64 copies no frame into RDRAM: the game never reads a frame it drew, nor writes into one (lib/turok-engine's
     // docs/render_to_ram.md). Its Copy Frames to RAM option turns the copy back on.

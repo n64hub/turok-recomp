@@ -40,7 +40,9 @@ the first level's start yet. The map (Tab) draws its lines, which the game draws
   | Pause | Enter | Start |
 
   The mouse turns and looks as the right stick does, on from the first start (General, Mouse Sensitivity, 50%; 0
-  turns it off and leaves the cursor free). Settings saved by v0.1.x have it at 0: turn it up there.
+  turns it off and leaves the cursor free). Settings saved by v0.1.x have it at 0: turn it up there. The stick's look
+  up and down stays where the stick leaves it; General, Look Spring, Original makes it spring back level as on the
+  console.
 
 ## The ROM
 
