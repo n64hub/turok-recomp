@@ -1,0 +1,2 @@
+- **Look Spring:** a new General option. At Original the control stick looks up and down as on the console, easing towards the stick and springing back level when it is let go. Off, the default, keeps the view where the stick leaves it.
+- **Turning:** the world is drawn a little past each side of the view, so a turn no longer shows the fog colour down the trailing edge of the picture for a frame.
