@@ -90,6 +90,10 @@ set(RT64_SKIP_COLLAPSED_MATCHES ON)
 # The line microcodes' lines (G_LINE3D), which RT64 leaves out, drawn as quads along them on the screen: Turok 1's map
 # (L3DEX 1.00, through lib/turok-engine's rt64-4 patch), and L3DEX2's in Turok 2 and 3.
 set(RT64_DRAW_LINES ON)
+# A cut-out's colour filtered by its texels' alpha, so the transparent texels' black stays out of its edges: the
+# foliage's leaves had a dark rim, where the console's VI blends such an edge pixel with what is behind it by its
+# coverage, the texel's alpha (CVG_X_ALPHA).
+set(RT64_FILTER_BY_ALPHA ON)
 add_compile_definitions(HLSL_CPU)
 
 if (WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
