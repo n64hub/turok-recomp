@@ -102,6 +102,10 @@ set(RT64_DRAW_LINES ON)
 # foliage's leaves had a dark rim, where the console's VI blends such an edge pixel with what is behind it by its
 # coverage, the texel's alpha (CVG_X_ALPHA).
 set(RT64_FILTER_BY_ALPHA ON)
+# How far a decal may lie from the surface it is drawn on, as the console has it. A character's shadow is a flat, soft
+# square a little above the floor, and RT64 allowed it a quarter to a half of the console's distance: looking steeply
+# down at a character from close by, its shadow was cut off along a level line, or all of it was gone.
+set(RT64_RDP_DECAL_TOLERANCE ON)
 add_compile_definitions(HLSL_CPU)
 
 if (WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
