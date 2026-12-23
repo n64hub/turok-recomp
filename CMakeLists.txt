@@ -102,6 +102,10 @@ set(RT64_DRAW_LINES ON)
 # foliage's leaves had a dark rim, where the console's VI blends such an edge pixel with what is behind it by its
 # coverage, the texel's alpha (CVG_X_ALPHA).
 set(RT64_FILTER_BY_ALPHA ON)
+# Turok 1's viewport puts its far plane at 1023 of the 1024 steps of depth (a scale of 1023 and no offset), not at
+# the usual 1022, past which RT64 draws no triangle: the far end of the draw distance was missing, and what the console
+# fades into the fog there came in at an edge. RT64_VIEWPORT_FAR_CLIP clips at the viewport's own far plane.
+set(RT64_VIEWPORT_FAR_CLIP ON)
 add_compile_definitions(HLSL_CPU)
 
 if (WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
