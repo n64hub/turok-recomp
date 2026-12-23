@@ -1,0 +1,1 @@
+- **Characters' shadows stay whole when you look down at them:** looking steeply down at a character from close by, its shadow on the ground was cut off along a straight line or missing altogether. It is now drawn whole.
