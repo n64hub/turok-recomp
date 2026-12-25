@@ -140,10 +140,11 @@ value = 0x0C014645
 # engine adds the mouse's movement to the yaw (the object's +0x64, radians, growing to the right) and the pitch, and
 # makes the stick tilt the pitch at a rate and leave it where the stick lets go (turok_spring_look), within the stick's
 # own limits (-1.3614 and pi/2). The pitch is read into f12 before here, so it's read again.
+# The title's demos were recorded with the game's own look, so one keeps it, here and in water (src/game/demos.cpp).
 [[patches.hook]]
 func = "func_80052B1C"
 before_vram = 0x80053688
-text = "    { void turok_spring_look(uint8_t*, uint32_t, float, uint32_t, float, gpr*, float, float); gpr target = MEM_W(0x68, ctx->r16); turok_spring_look(rdram, (uint32_t)MEM_W(0xB4, ctx->r29) + 0x64, 1.0f, (uint32_t)ctx->r16 + 0x70, 1.0f, &target, -1.3613568f, 1.5707964f); MEM_W(0x68, ctx->r16) = (int32_t)target; ctx->f12.u32l = MEM_W(0x70, ctx->r16); }"
+text = "    { int t1_demo_playing(uint8_t*); if (!t1_demo_playing(rdram)) { void turok_spring_look(uint8_t*, uint32_t, float, uint32_t, float, gpr*, float, float); gpr target = MEM_W(0x68, ctx->r16); turok_spring_look(rdram, (uint32_t)MEM_W(0xB4, ctx->r29) + 0x64, 1.0f, (uint32_t)ctx->r16 + 0x70, 1.0f, &target, -1.3613568f, 1.5707964f); MEM_W(0x68, ctx->r16) = (int32_t)target; ctx->f12.u32l = MEM_W(0x70, ctx->r16); } }"
 
 # And in water. The same function picks its look by where the player is against the water (func_800027BC, at sp+0x80):
 # 1 is under it, 3 is the other way it reads a water region, and the rest (on foot, wading) take the look above. In
@@ -154,17 +155,17 @@ text = "    { void turok_spring_look(uint8_t*, uint32_t, float, uint32_t, float,
 [[patches.hook]]
 func = "func_80052B1C"
 before_vram = 0x800533E4
-text = "    { void turok_spring_look(uint8_t*, uint32_t, float, uint32_t, float, gpr*, float, float); gpr target = MEM_W(0x68, ctx->r16); turok_spring_look(rdram, (uint32_t)MEM_W(0xB4, ctx->r29) + 0x64, 1.0f, (uint32_t)ctx->r16 + 0x70, 1.0f, &target, -1.5707964f, 1.5707964f); MEM_W(0x68, ctx->r16) = (int32_t)target; ctx->f14.u32l = MEM_W(0x68, ctx->r16); ctx->f12.u32l = MEM_W(0x70, ctx->r16); }"
+text = "    { int t1_demo_playing(uint8_t*); if (!t1_demo_playing(rdram)) { void turok_spring_look(uint8_t*, uint32_t, float, uint32_t, float, gpr*, float, float); gpr target = MEM_W(0x68, ctx->r16); turok_spring_look(rdram, (uint32_t)MEM_W(0xB4, ctx->r29) + 0x64, 1.0f, (uint32_t)ctx->r16 + 0x70, 1.0f, &target, -1.5707964f, 1.5707964f); MEM_W(0x68, ctx->r16) = (int32_t)target; ctx->f14.u32l = MEM_W(0x68, ctx->r16); ctx->f12.u32l = MEM_W(0x70, ctx->r16); } }"
 
 [[patches.hook]]
 func = "func_80052B1C"
 before_vram = 0x80053478
-text = "    { void turok_spring_look(uint8_t*, uint32_t, float, uint32_t, float, gpr*, float, float); gpr target = MEM_W(0x68, ctx->r16); turok_spring_look(rdram, (uint32_t)MEM_W(0xB4, ctx->r29) + 0x64, 1.0f, (uint32_t)ctx->r16 + 0x70, 1.0f, &target, -1.3962634f, 1.3962634f); MEM_W(0x68, ctx->r16) = (int32_t)target; ctx->f14.u32l = MEM_W(0x68, ctx->r16); ctx->f12.u32l = MEM_W(0x70, ctx->r16); }"
+text = "    { int t1_demo_playing(uint8_t*); if (!t1_demo_playing(rdram)) { void turok_spring_look(uint8_t*, uint32_t, float, uint32_t, float, gpr*, float, float); gpr target = MEM_W(0x68, ctx->r16); turok_spring_look(rdram, (uint32_t)MEM_W(0xB4, ctx->r29) + 0x64, 1.0f, (uint32_t)ctx->r16 + 0x70, 1.0f, &target, -1.3962634f, 1.3962634f); MEM_W(0x68, ctx->r16) = (int32_t)target; ctx->f14.u32l = MEM_W(0x68, ctx->r16); ctx->f12.u32l = MEM_W(0x70, ctx->r16); } }"
 
 [[patches.hook]]
 func = "func_80052B1C"
 before_vram = 0x80053530
-text = "    { void turok_spring_look(uint8_t*, uint32_t, float, uint32_t, float, gpr*, float, float); gpr target = MEM_W(0x68, ctx->r16); turok_spring_look(rdram, (uint32_t)MEM_W(0xB4, ctx->r29) + 0x64, 1.0f, (uint32_t)ctx->r16 + 0x70, 1.0f, &target, -1.3962634f, 1.3962634f); MEM_W(0x68, ctx->r16) = (int32_t)target; ctx->f14.u32l = MEM_W(0x68, ctx->r16); ctx->f12.u32l = MEM_W(0x70, ctx->r16); }"
+text = "    { int t1_demo_playing(uint8_t*); if (!t1_demo_playing(rdram)) { void turok_spring_look(uint8_t*, uint32_t, float, uint32_t, float, gpr*, float, float); gpr target = MEM_W(0x68, ctx->r16); turok_spring_look(rdram, (uint32_t)MEM_W(0xB4, ctx->r29) + 0x64, 1.0f, (uint32_t)ctx->r16 + 0x70, 1.0f, &target, -1.3962634f, 1.3962634f); MEM_W(0x68, ctx->r16) = (int32_t)target; ctx->f14.u32l = MEM_W(0x68, ctx->r16); ctx->f12.u32l = MEM_W(0x70, ctx->r16); } }"
 
 # A retrace sooner (lib/turok-engine's src/frame_pacing.cpp and docs/input_lag.md): the frame starts a retrace before
 # the one it is swapped in at, not right after the swap before it, so it reads the pad and moves the world that much
