@@ -4,8 +4,8 @@
 // 0x80119740) times a factor of the camera's own (its struct's +0x15C), at 0x80038524. That one value goes to
 // guPerspectiveF, into the camera's +0x34, and into the view pyramid the level is culled to (sp+0xB0), so scaling it
 // there widens what is drawn and what is culled alike. A cinematic (the word at 0x80112B78 set, which also hides the
-// HUD and draws Turok's body instead of the weapon) keeps the framing it was made with. The fovy is kept under
-// kMaxFovy, where the view would fold over.
+// HUD and draws Turok's body instead of the weapon) keeps the framing it was made with, and so does a title's demo,
+// whose play depends on what is in view (demos.cpp). The fovy is kept under kMaxFovy, where the view would fold over.
 //
 // The weapon in Turok's hands keeps the game's own view. It is the player's own object, slot 0 of the actor block, which
 // the world's loop never draws: func_8003119C draws it last in the scene, after a depth clear, with func_8001C928
@@ -35,6 +35,8 @@
 #include "recompui/config.h"
 
 #include "turok1.h"
+
+extern "C" int t1_demo_playing(uint8_t* rdram); // demos.cpp
 
 namespace {
     const std::string field_of_view_option = "field_of_view";
@@ -141,7 +143,7 @@ void t1::add_field_of_view_option(recomp::config::Config& graphics) {
 extern "C" float t1_field_of_view(uint8_t* rdram, float fovy, uint32_t matrix) {
     float scale = field_of_view.load(std::memory_order_relaxed);
     float scaled = fovy;
-    if (scale != 1.0f && read_word(rdram, kCinematic) == 0) {
+    if (scale != 1.0f && read_word(rdram, kCinematic) == 0 && !t1_demo_playing(rdram)) {
         scaled = std::min(fovy * scale, std::max(fovy, kMaxFovy));
     }
     camera_scale = 1.0;

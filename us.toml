@@ -92,7 +92,16 @@ text = "    { void turok_widen_culling(uint8_t*, uint32_t); turok_widen_culling(
 [[patches.hook]]
 func = "func_80037E3C"
 before_vram = 0x80038A0C
-text = "    if ((uint32_t)ctx->r5 == (uint32_t)ctx->r29 + 0xC0) { void turok_widen_frustum(uint8_t*, uint32_t, uint32_t); turok_widen_frustum(rdram, (uint32_t)ctx->r29 + 0xC0, 5); }"
+text = "    if ((uint32_t)ctx->r5 == (uint32_t)ctx->r29 + 0xC0) { void t1_demo_view(uint8_t*, recomp_context*, uint32_t); t1_demo_view(rdram, ctx, (uint32_t)ctx->r29 + 0xC0); void turok_widen_frustum(uint8_t*, uint32_t, uint32_t); turok_widen_frustum(rdram, (uint32_t)ctx->r29 + 0xC0, 5); }"
+
+# A title's demo goes on by the game's own view, not the widened one (src/game/demos.cpp): what the game's pyramid takes
+# in is kept above, before it is widened, and an object that only the widened one does isn't marked as in view here. The
+# objects' draw (func_8001C928, the object in s0, its box's corners from sp+0xE0) has just marked it; the player's own
+# (sp+0x34 set) is always in view.
+[[patches.hook]]
+func = "func_8001C928"
+before_vram = 0x8001CDFC
+text = "    if (MEM_W(0x34, ctx->r29) == 0) { void t1_demo_object_in_view(uint8_t*, recomp_context*, uint32_t, uint32_t); t1_demo_object_in_view(rdram, ctx, (uint32_t)ctx->r16, (uint32_t)ctx->r29 + 0xE0); }"
 
 # The Graphics tab's Field of View (src/game/field_of_view.cpp). The camera has its perspective's fovy in f12 here, the
 # base angle times its own factor (0x80038524), and is about to hand it to guPerspectiveF, its +0x34 and its view
