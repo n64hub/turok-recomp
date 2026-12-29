@@ -8,6 +8,11 @@
 /baserom*
 /roms/
 /RecompiledFuncs/
+# tools/version_toml.py's copies for the other versions, made from the files that are in git
+/us.us_1_2.toml
+/aspMain.us.us_1_2.toml
+/syms/layout.us_1_2.toml
+/syms/names.us_1_2.toml
 /RecompiledPatches/
 /rsp/
 /ref/

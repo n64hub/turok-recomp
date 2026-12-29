@@ -1,0 +1,1 @@
+- **The USA 1.2 ROM works too:** Load ROM takes *Turok: Dinosaur Hunter* (USA) in revision 1.0 or 1.2, and Start Game plays the one you gave it. Before, only 1.0 was accepted.

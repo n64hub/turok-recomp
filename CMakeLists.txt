@@ -150,7 +150,7 @@ endif()
 target_include_directories(rt64 PRIVATE ${CMAKE_BINARY_DIR}/rt64/src)
 
 # RecompiledFuncs: the game's code, from N64Recomp us.toml, and its audio microcode, from RSPRecomp aspMain.us.toml
-# (tools/recompile.sh)
+# (tools/recompile.sh): a folder of code for each version of the game's ROM it was run with, and the microcode they share.
 add_library(RecompiledFuncs STATIC)
 
 target_compile_options(RecompiledFuncs PRIVATE
@@ -178,6 +178,25 @@ target_include_directories(RecompiledFuncs PRIVATE
 file(GLOB FUNC_C_SOURCES ${CMAKE_SOURCE_DIR}/RecompiledFuncs/*.c)
 file(GLOB FUNC_CXX_SOURCES ${CMAKE_SOURCE_DIR}/RecompiledFuncs/*.cpp)
 target_sources(RecompiledFuncs PRIVATE ${FUNC_C_SOURCES} ${FUNC_CXX_SOURCES})
+
+# Each version's code, and src/main/game_code.cpp compiled against it, which hands its functions to the program
+# (src/main/versions.cpp).
+set(T1_VERSIONS "")
+foreach (version us_1_0 us_1_2)
+    set(generated ${CMAKE_SOURCE_DIR}/RecompiledFuncs/${version})
+    if (EXISTS ${generated}/recomp_overlays.inl)
+        list(APPEND T1_VERSIONS ${version})
+        file(GLOB VERSION_SOURCES ${generated}/*.c)
+        target_sources(RecompiledFuncs PRIVATE ${VERSION_SOURCES})
+        add_library(GameCode_${version} OBJECT ${CMAKE_SOURCE_DIR}/src/main/game_code.cpp)
+        target_compile_definitions(GameCode_${version} PRIVATE T1_VERSION=${version})
+        target_include_directories(GameCode_${version} PRIVATE
+            ${generated}
+            $<TARGET_PROPERTY:RecompiledFuncs,INCLUDE_DIRECTORIES>
+        )
+    endif()
+endforeach()
+message(STATUS "Versions of the game: ${T1_VERSIONS}")
 
 # PatchesLib: the patches (patches/), compiled for MIPS by patches/Makefile and recompiled by N64Recomp patches.toml
 # (the runtime's own N64Recomp, target N64RecompCLI). Needs a clang with a MIPS backend and ld.lld
@@ -220,8 +239,9 @@ if (T1_PATCHES)
     if (EMSCRIPTEN)
         set(T1_N64RECOMP ${CMAKE_SOURCE_DIR}/build/n64recomp/N64Recomp)
         # The patches call the game's functions: undeclared, a call links to a trap in WebAssembly.
+        list(GET T1_VERSIONS 0 T1_PATCHES_VERSION)
         target_compile_options(PatchesLib PRIVATE -Werror=implicit-function-declaration
-            "SHELL:-include ${CMAKE_SOURCE_DIR}/RecompiledFuncs/funcs.h")
+            "SHELL:-include ${CMAKE_SOURCE_DIR}/RecompiledFuncs/${T1_PATCHES_VERSION}/funcs.h")
     else()
         set(T1_N64RECOMP N64RecompCLI)
     endif()
@@ -250,7 +270,7 @@ target_sources(TurokRecompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/src/main/main.cpp
     ${CMAKE_SOURCE_DIR}/src/main/crash_trace.cpp
     ${CMAKE_SOURCE_DIR}/src/main/crash_report.cpp
-    ${CMAKE_SOURCE_DIR}/src/main/register_overlays.cpp
+    ${CMAKE_SOURCE_DIR}/src/main/versions.cpp
     ${CMAKE_SOURCE_DIR}/src/game/boot.cpp
     ${CMAKE_SOURCE_DIR}/src/game/config.cpp
     ${CMAKE_SOURCE_DIR}/src/game/demos.cpp
@@ -268,6 +288,9 @@ target_sources(TurokRecompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/lib/turok-engine/src/render_to_ram.cpp
     ${CMAKE_SOURCE_DIR}/lib/turok-engine/src/widescreen.cpp
 )
+foreach (version ${T1_VERSIONS})
+    target_sources(TurokRecompiled PRIVATE $<TARGET_OBJECTS:GameCode_${version}>)
+endforeach()
 if (T1_PATCHES)
     target_sources(TurokRecompiled PRIVATE ${CMAKE_SOURCE_DIR}/src/main/register_patches.cpp)
     # register_patches.cpp includes the patches' section table, which the command above writes in the middle of a

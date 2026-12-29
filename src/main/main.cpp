@@ -328,22 +328,22 @@ RspUcodeFunc* get_rsp_microcode(const OSTask* task) {
     }
 }
 
-extern "C" void recomp_entrypoint(uint8_t* rdram, recomp_context* ctx);
-
-// The main program's functions, where the boot code unpacks them. The FPU stays in the runtime's default mode, FR=0
-// (32-bit registers, a double in an even/odd pair), which is what this game's code is compiled for: unlike the later
-// games, it takes nothing from the engine's turok::set_fpu_mode.
+// The FPU stays in the runtime's default mode, FR=0 (32-bit registers, a double in an even/odd pair), which is what this
+// game's code is compiled for: unlike the later games, it takes nothing from the engine's turok::set_fpu_mode.
+template <t1::Version version>
 static void on_init(uint8_t* rdram, recomp_context* ctx) {
-    t1::register_main_program();
+    t1::start_version(version);
 }
 
-std::vector<recomp::GameEntry> supported_games = {
-    {
-        // XXH3 of Turok: Dinosaur Hunter (USA 1.0), SHA-1 40fb0250c095740031278fb1f82b9937a3895e01.
-        .rom_hash = 0xafb2a75fa5db1a68ULL,
+// The game of one version's ROM. The versions share everything but the ROM: the settings, the mods and the Controller
+// Pak.
+template <t1::Version version>
+static recomp::GameEntry game_entry(uint64_t rom_hash, const char8_t* game_id) {
+    return {
+        .rom_hash = rom_hash,
         .internal_name = "TUROK_DINOSAUR_HUNTE",
         .display_name = "Turok: Dinosaur Hunter",
-        .game_id = u8"turok1.n64.us.1.0",
+        .game_id = game_id,
         .mod_game_id = "turok1",
         // The game saves to a Controller Pak (libultra's osPfs calls), which is no save type of the cartridge's.
         .save_type = recomp::SaveType::None,
@@ -354,10 +354,28 @@ std::vector<recomp::GameEntry> supported_games = {
         .controller_pak_ports = turok::controller_pak_ports,
         .controller_pak_banks = turok::controller_pak_banks<3>,
         .entrypoint_address = turok::boot_load_address,
-        .entrypoint = recomp_entrypoint,
-        .on_init_callback = on_init,
-    },
-};
+        .entrypoint = t1::game_code(version)->entrypoint,
+        .on_init_callback = on_init<version>,
+    };
+}
+
+// The versions the build had the ROMs of, which main fills in: the launcher takes a ROM of any of them.
+std::vector<recomp::GameEntry> supported_games;
+
+static void add_supported_games() {
+    if (t1::game_code(t1::Version::us_1_2) != nullptr) {
+        // XXH3 of Turok: Dinosaur Hunter (USA 1.2), SHA-1 c7ed00dee20f4235823bcf50d32fa5d6862d6fce.
+        supported_games.push_back(game_entry<t1::Version::us_1_2>(0xb657449bbc3a4f04ULL, u8"turok1.n64.us.1.2"));
+        t1::register_overlays(t1::Version::us_1_2);
+    }
+    if (t1::game_code(t1::Version::us_1_0) != nullptr) {
+        // XXH3 of Turok: Dinosaur Hunter (USA 1.0), SHA-1 40fb0250c095740031278fb1f82b9937a3895e01. First in the list,
+        // and the sections the runtime starts with.
+        supported_games.insert(supported_games.begin(),
+            game_entry<t1::Version::us_1_0>(0xafb2a75fa5db1a68ULL, u8"turok1.n64.us.1.0"));
+        t1::register_overlays(t1::Version::us_1_0);
+    }
+}
 
 // The game's threads by id: libultra's managers and the game's own, numbered as it creates them.
 static std::string game_thread_name(const OSThread* t) {
@@ -459,18 +477,23 @@ void on_launcher_update(recompui::LauncherMenu*) {
         return;
     }
     done = true;
-    std::u8string game_id = supported_games[0].game_id;
-    if (!recomp::is_rom_valid(game_id)) {
-        fprintf(stderr, "--boot: no valid stored ROM, staying in the launcher\n");
-        return;
+    for (const recomp::GameEntry& game : supported_games) {
+        if (recomp::is_rom_valid(game.game_id)) {
+            recomp::start_game(game.game_id, "");
+            recompui::hide_all_contexts();
+            return;
+        }
     }
-    recomp::start_game(game_id, "");
-    recompui::hide_all_contexts();
+    fprintf(stderr, "--boot: no valid stored ROM, staying in the launcher\n");
 }
 
 void on_launcher_init(recompui::LauncherMenu* menu) {
     const recomp::GameEntry& game = supported_games[0];
     auto game_options_menu = menu->init_game_options_menu(game.game_id, game.mod_game_id, game.display_name, game.thumbnail_bytes);
+    // Load ROM takes a ROM of any version, and Start Game plays the one the player has.
+    for (size_t i = 1; i < supported_games.size(); i++) {
+        game_options_menu->add_rom_version(supported_games[i].game_id);
+    }
     game_options_menu->add_default_options();
 }
 
@@ -569,13 +592,13 @@ int main(int argc, char** argv) {
 
     recomp::register_config_path(recompui::file::get_app_folder_path());
 
+    add_supported_games();
     for (const auto& game : supported_games) {
         recomp::register_game(game);
     }
 
     recompui::register_ui_exports();
 
-    t1::register_overlays();
     t1::register_patches();
 
     // One player, on any pad or the keyboard.

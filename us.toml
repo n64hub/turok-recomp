@@ -2,14 +2,26 @@
 # reads the game's code by the symbols in syms/ (lib/turok-engine/tools/gen_syms.py and syms/layout.toml) out of
 # roms/turok1.us.recomp.z64, the ROM with its packed main program unpacked after it (tools/unpack_main.py), and writes
 # RecompiledFuncs/ (tools/recompile.sh). Unlike the later games of the engine, all of its code runs in kseg0.
+#
+# And for USA 1.2, SHA-1 c7ed00dee20f4235823bcf50d32fa5d6862d6fce, whose code is the same but for ten functions and an
+# added one, moved: a key with _us_1_2 after it is that ROM's value of the key above it, and a key without one is the
+# same in both. tools/version_toml.py writes the 1.2 configuration from this one. The text of a hook is one for both, so
+# an address of the game's data in it is t1_address's (include/addresses.h), never a number. The addresses in the
+# comments are 1.0's.
 [input]
 # The header's entry point: the boot code the IPL3 copies there, which reads the packed main program from the ROM,
 # unpacks it to 0x80001300 and jumps to it.
 entrypoint = 0x80000400
 # Paths are relative to this file.
 symbols_file_path = "syms/turok1.us.syms.toml"
+symbols_file_path_us_1_2 = "syms/turok1.us_1_2.syms.toml"
 rom_file_path = "roms/turok1.us.recomp.z64"
-output_func_path = "RecompiledFuncs"
+rom_file_path_us_1_2 = "roms/turok1.us_1_2.recomp.z64"
+output_func_path = "RecompiledFuncs/us_1_0"
+output_func_path_us_1_2 = "RecompiledFuncs/us_1_2"
+# names.h, beside the generated code, gives its functions names of their own in the 1.2 set (tools/recompile.sh), since
+# both sets are in one program.
+recomp_include = "#include \"recomp.h\"\n#include \"addresses.h\"\n#include \"names.h\""
 use_absolute_symbols = true
 
 [patches]
@@ -37,7 +49,7 @@ value = 0x08000131
 [[patches.hook]]
 func = "t1_boot_main"
 before_vram = 0x80001CE4
-text = "    { void turok_set_clock_rate(uint8_t*, uint32_t); turok_set_clock_rate(rdram, 0x800EE420); }"
+text = "    { void turok_set_clock_rate(uint8_t*, uint32_t); turok_set_clock_rate(rdram, t1_address->clock_rate); }"
 
 # The RCP scheduler's watchdog (the retrace handler, from 0x8002BBFC): when 160 retraces pass with no graphics task
 # done, it stores to address 0 on purpose, the console's crash for a hung RCP. Here a frame that long is a first-time
@@ -45,7 +57,9 @@ text = "    { void turok_set_clock_rate(uint8_t*, uint32_t); turok_set_clock_rat
 # the store is a nop, and the game waits for the frame.
 [[patches.instruction]]
 func = "func_8002BBFC"
+func_us_1_2 = "func_8002BCFC"
 vram = 0x8002BDD0
+vram_us_1_2 = 0x8002BED0
 value = 0x00000000
 
 # Widescreen (lib/turok-engine/src/widescreen.cpp, src/game/widescreen.cpp). The frame (func_800023EC, from the main
@@ -81,8 +95,10 @@ text = "    { void turok_hud_end(uint8_t*); turok_hud_end(rdram); }"
 # the display list's copy of it (func_800121E0): widened from here for the culling.
 [[patches.hook]]
 func = "func_80037E3C"
+func_us_1_2 = "func_80037F3C"
 before_vram = 0x800385E0
-text = "    { void turok_widen_culling(uint8_t*, uint32_t); turok_widen_culling(rdram, 0x801195F4); }"
+before_vram_us_1_2 = 0x800386E0
+text = "    { void turok_widen_culling(uint8_t*, uint32_t); turok_widen_culling(rdram, t1_address->view_projection); }"
 
 # The camera's view pyramid (5 points from sp+0xC0: the eye, then the far corners from the field of view), made in its
 # own space and moved into the world (func_800156A4) a point a turn of the loop at 0x80038A0C, its side planes
@@ -91,7 +107,9 @@ text = "    { void turok_widen_culling(uint8_t*, uint32_t); turok_widen_culling(
 # stopped on a vertical line short of the window's sides, the fog colour past them.
 [[patches.hook]]
 func = "func_80037E3C"
+func_us_1_2 = "func_80037F3C"
 before_vram = 0x80038A0C
+before_vram_us_1_2 = 0x80038B0C
 text = "    if ((uint32_t)ctx->r5 == (uint32_t)ctx->r29 + 0xC0) { void t1_demo_view(uint8_t*, recomp_context*, uint32_t); t1_demo_view(rdram, ctx, (uint32_t)ctx->r29 + 0xC0); void turok_widen_frustum(uint8_t*, uint32_t, uint32_t); turok_widen_frustum(rdram, (uint32_t)ctx->r29 + 0xC0, 5); }"
 
 # A title's demo goes on by the game's own view, not the widened one (src/game/demos.cpp): what the game's pyramid takes
@@ -100,7 +118,9 @@ text = "    if ((uint32_t)ctx->r5 == (uint32_t)ctx->r29 + 0xC0) { void t1_demo_v
 # (sp+0x34 set) is always in view.
 [[patches.hook]]
 func = "func_8001C928"
+func_us_1_2 = "func_8001CA28"
 before_vram = 0x8001CDFC
+before_vram_us_1_2 = 0x8001CEFC
 text = "    if (MEM_W(0x34, ctx->r29) == 0) { void t1_demo_object_in_view(uint8_t*, recomp_context*, uint32_t, uint32_t); t1_demo_object_in_view(rdram, ctx, (uint32_t)ctx->r16, (uint32_t)ctx->r29 + 0xE0); }"
 
 # The Graphics tab's Field of View (src/game/field_of_view.cpp). The camera has its perspective's fovy in f12 here, the
@@ -108,7 +128,9 @@ text = "    if (MEM_W(0x34, ctx->r29) == 0) { void t1_demo_object_in_view(uint8_
 # pyramid: the hook has it give the scaled one. sp+0xB8 holds where it makes its matrix for the display list.
 [[patches.hook]]
 func = "func_80037E3C"
+func_us_1_2 = "func_80037F3C"
 before_vram = 0x80038544
+before_vram_us_1_2 = 0x80038644
 text = "    { float t1_field_of_view(uint8_t*, float, uint32_t); ctx->f12.fl = t1_field_of_view(rdram, ctx->f12.fl, (uint32_t)MEM_W(0xB8, ctx->r29)); }"
 
 # The weapon keeps the game's own view whatever the Field of View (src/game/field_of_view.cpp). func_8003119C draws the
@@ -119,12 +141,16 @@ text = "    { float t1_field_of_view(uint8_t*, float, uint32_t); ctx->f12.fl = t
 # (turok_weapon_begin, turok_weapon_end in lib/turok-engine/docs/widescreen.md).
 [[patches.hook]]
 func = "func_8003119C"
+func_us_1_2 = "func_8003129C"
 before_vram = 0x80031518
+before_vram_us_1_2 = 0x80031618
 text = "    { void t1_weapon_view_begin(uint8_t*, uint32_t); t1_weapon_view_begin(rdram, (uint32_t)ctx->r16); void turok_weapon_begin(uint8_t*); turok_weapon_begin(rdram); }"
 
 [[patches.hook]]
 func = "func_8003119C"
+func_us_1_2 = "func_8003129C"
 before_vram = 0x80031534
+before_vram_us_1_2 = 0x80031634
 text = "    { void turok_weapon_end(uint8_t*); turok_weapon_end(rdram); void t1_weapon_view_end(uint8_t*, uint32_t); t1_weapon_view_end(rdram, (uint32_t)ctx->r16); }"
 
 # The menus go the way the keys and sticks are pushed. The game looks down with its stick pushed up, as a plane's stick,
@@ -137,10 +163,12 @@ text = "    { void turok_weapon_end(uint8_t*); turok_weapon_end(rdram); void t1_
 func = "func_80006770"
 vram = 0x80006880
 value = 0x0C014651
+value_us_1_2 = 0x0C0146A5
 [[patches.instruction]]
 func = "func_8000658C"
 vram = 0x8000669C
 value = 0x0C014645
+value_us_1_2 = 0x0C014699
 
 # Mouse look (lib/turok-engine/src/mouse_look.cpp): the mouse turns the view itself instead of being added to the stick.
 # The player's control on foot (func_80052B1C, its control struct in s0, the player's object saved at sp+0xB4) has just
@@ -152,7 +180,9 @@ value = 0x0C014645
 # The title's demos were recorded with the game's own look, so one keeps it, here and in water (src/game/demos.cpp).
 [[patches.hook]]
 func = "func_80052B1C"
+func_us_1_2 = "func_80052C6C"
 before_vram = 0x80053688
+before_vram_us_1_2 = 0x800537D8
 text = "    { int t1_demo_playing(uint8_t*); if (!t1_demo_playing(rdram)) { void turok_spring_look(uint8_t*, uint32_t, float, uint32_t, float, gpr*, float, float); gpr target = MEM_W(0x68, ctx->r16); turok_spring_look(rdram, (uint32_t)MEM_W(0xB4, ctx->r29) + 0x64, 1.0f, (uint32_t)ctx->r16 + 0x70, 1.0f, &target, -1.3613568f, 1.5707964f); MEM_W(0x68, ctx->r16) = (int32_t)target; ctx->f12.u32l = MEM_W(0x70, ctx->r16); } }"
 
 # And in water. The same function picks its look by where the player is against the water (func_800027BC, at sp+0x80):
@@ -163,17 +193,23 @@ text = "    { int t1_demo_playing(uint8_t*); if (!t1_demo_playing(rdram)) { void
 # to the yaw and the pitch there too and makes the stick tilt the pitch at a rate, and both registers are read again.
 [[patches.hook]]
 func = "func_80052B1C"
+func_us_1_2 = "func_80052C6C"
 before_vram = 0x800533E4
+before_vram_us_1_2 = 0x80053534
 text = "    { int t1_demo_playing(uint8_t*); if (!t1_demo_playing(rdram)) { void turok_spring_look(uint8_t*, uint32_t, float, uint32_t, float, gpr*, float, float); gpr target = MEM_W(0x68, ctx->r16); turok_spring_look(rdram, (uint32_t)MEM_W(0xB4, ctx->r29) + 0x64, 1.0f, (uint32_t)ctx->r16 + 0x70, 1.0f, &target, -1.5707964f, 1.5707964f); MEM_W(0x68, ctx->r16) = (int32_t)target; ctx->f14.u32l = MEM_W(0x68, ctx->r16); ctx->f12.u32l = MEM_W(0x70, ctx->r16); } }"
 
 [[patches.hook]]
 func = "func_80052B1C"
+func_us_1_2 = "func_80052C6C"
 before_vram = 0x80053478
+before_vram_us_1_2 = 0x800535C8
 text = "    { int t1_demo_playing(uint8_t*); if (!t1_demo_playing(rdram)) { void turok_spring_look(uint8_t*, uint32_t, float, uint32_t, float, gpr*, float, float); gpr target = MEM_W(0x68, ctx->r16); turok_spring_look(rdram, (uint32_t)MEM_W(0xB4, ctx->r29) + 0x64, 1.0f, (uint32_t)ctx->r16 + 0x70, 1.0f, &target, -1.3962634f, 1.3962634f); MEM_W(0x68, ctx->r16) = (int32_t)target; ctx->f14.u32l = MEM_W(0x68, ctx->r16); ctx->f12.u32l = MEM_W(0x70, ctx->r16); } }"
 
 [[patches.hook]]
 func = "func_80052B1C"
+func_us_1_2 = "func_80052C6C"
 before_vram = 0x80053530
+before_vram_us_1_2 = 0x80053680
 text = "    { int t1_demo_playing(uint8_t*); if (!t1_demo_playing(rdram)) { void turok_spring_look(uint8_t*, uint32_t, float, uint32_t, float, gpr*, float, float); gpr target = MEM_W(0x68, ctx->r16); turok_spring_look(rdram, (uint32_t)MEM_W(0xB4, ctx->r29) + 0x64, 1.0f, (uint32_t)ctx->r16 + 0x70, 1.0f, &target, -1.3962634f, 1.3962634f); MEM_W(0x68, ctx->r16) = (int32_t)target; ctx->f14.u32l = MEM_W(0x68, ctx->r16); ctx->f12.u32l = MEM_W(0x70, ctx->r16); } }"
 
 # A retrace sooner (lib/turok-engine's src/frame_pacing.cpp and docs/input_lag.md): the frame starts a retrace before
@@ -184,17 +220,23 @@ text = "    { int t1_demo_playing(uint8_t*); if (!t1_demo_playing(rdram)) { void
 # task at 0x8000AA58; and the retrace handler (func_8002BBFC) has sent the retrace to the game's threads at 0x8002BE60.
 [[patches.hook]]
 func = "func_80009F6C"
+func_us_1_2 = "func_8000A044"
 before_vram = 0x80009F6C
-text = "    { void turok_start_frame_late(uint8_t*, recomp_context*, uint32_t, uint32_t); turok_start_frame_late(rdram, ctx, 0x8011987C, 0x800F9CA0); }"
+before_vram_us_1_2 = 0x8000A044
+text = "    { void turok_start_frame_late(uint8_t*, recomp_context*, uint32_t, uint32_t); turok_start_frame_late(rdram, ctx, t1_address->retraces_a_frame, t1_address->retraces_since_swap); }"
 
 [[patches.hook]]
 func = "func_80009F6C"
+func_us_1_2 = "func_8000A044"
 before_vram = 0x8000AA58
+before_vram_us_1_2 = 0x8000AB30
 text = "    { void turok_frame_sent(uint8_t*); turok_frame_sent(rdram); }"
 
 [[patches.hook]]
 func = "func_8002BBFC"
+func_us_1_2 = "func_8002BCFC"
 before_vram = 0x8002BE60
+before_vram_us_1_2 = 0x8002BF60
 text = "    { void turok_retrace(uint8_t*); turok_retrace(rdram); }"
 
 # The frame sends its task through func_80008060, and a second one after it when the task's +0x188 is set (as Turok 2's
@@ -214,5 +256,7 @@ text = "    { void turok_frame_tasks(uint8_t*, uint32_t); turok_frame_tasks(rdra
 # game's own take after the frame still comes, and fills the buffer with what the next frame reads again.
 [[patches.hook]]
 func = "func_80009F6C"
+func_us_1_2 = "func_8000A044"
 before_vram = 0x80009FAC
-text = "    { void osContGetReadData_recomp(uint8_t*, recomp_context*); gpr a0 = ctx->r4; ctx->r4 = (gpr)(int32_t)0x801198E0; osContGetReadData_recomp(rdram, ctx); ctx->r4 = a0; }"
+before_vram_us_1_2 = 0x8000A084
+text = "    { void osContGetReadData_recomp(uint8_t*, recomp_context*); gpr a0 = ctx->r4; ctx->r4 = (gpr)(int32_t)t1_address->pad_data; osContGetReadData_recomp(rdram, ctx); ctx->r4 = a0; }"

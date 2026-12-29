@@ -46,17 +46,24 @@ the first level's start yet. The map (Tab) draws its lines, which the game draws
 
 ## The ROM
 
-*Turok: Dinosaur Hunter* (USA, revision 1.0), as a big-endian `.z64` of 8 MiB with SHA-1
-`40fb0250c095740031278fb1f82b9937a3895e01`. Other regions and revisions are not supported.
+*Turok: Dinosaur Hunter* (USA), 8 MiB, in either of two revisions:
+
+| | SHA-1 of the big-endian `.z64` | Where a build looks for it |
+|---|---|---|
+| 1.0 | `40fb0250c095740031278fb1f82b9937a3895e01` | `roms/turok1.us.z64` |
+| 1.2 | `c7ed00dee20f4235823bcf50d32fa5d6862d6fce` | `roms/turok1.us_1_2.z64` |
+
+Load ROM takes either, and the program plays the one it was given. Other regions and revisions are not supported.
 
 The game keeps its main program packed (RNC method 1). The build unpacks it from your ROM into
-`roms/turok1.us.recomp.z64` (`tools/unpack_main.py`) for the recompiler; the game itself still unpacks it from the
-ROM you load, as on the console.
+`roms/turok1.us.recomp.z64`, or `roms/turok1.us_1_2.recomp.z64` (`tools/unpack_main.py`), for the recompiler; the
+game itself still unpacks it from the ROM you load, as on the console.
 
 ## Building
 
-You need that ROM at `roms/turok1.us.z64` and Python 3. On Windows: LLVM's clang-cl, CMake 3.31 and Ninja, and a
-clang with a MIPS backend plus ld.lld for `patches/` (WSL's will do). On Linux: `clang lld libsdl2-dev libgtk-3-dev
+You need the ROMs at the paths above and Python 3. A program plays the revisions it was built from: with one ROM the
+build makes one that takes that revision only, and a release is built from both. On Windows: LLVM's clang-cl, CMake
+3.31 and Ninja, and a clang with a MIPS backend plus ld.lld for `patches/` (WSL's will do). On Linux: `clang lld libsdl2-dev libgtk-3-dev
 libfreetype-dev`, CMake 3.31 and Ninja.
 
 From the repo's root in a bash shell:
