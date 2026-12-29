@@ -1,10 +1,19 @@
 # Where Turok: Dinosaur Hunter (USA 1.0)'s code is, for lib/turok-engine/tools/gen_syms.py, which writes
 # syms/turok1.us.syms.toml with it. The ROM it reads is roms/turok1.us.recomp.z64, the player's ROM with the main
 # program unpacked after it (tools/unpack_main.py): its SHA-1 follows from the ROM's.
+#
+# A key with _us_1_2 after it is USA 1.2's value of the key above it, here and in syms/names.toml:
+#
+#     python3 tools/version_toml.py us_1_2 syms/names.toml syms/layout.toml
+#     python3 lib/turok-engine/tools/gen_syms.py syms/layout.us_1_2.toml
 rom = "roms/turok1.us.recomp.z64"
+rom_us_1_2 = "roms/turok1.us_1_2.recomp.z64"
 sha1 = "00c6b06f1c300a79db2c8aa389b248d9aeb50a43"
+sha1_us_1_2 = "c790c6da5b243bb41f675899cf8910a6f98ae788"
 out = "syms/turok1.us.syms.toml"
+out_us_1_2 = "syms/turok1.us_1_2.syms.toml"
 names = "syms/names.toml"
+names_us_1_2 = "syms/names.us_1_2.toml"
 
 # The boot code: the IPL3 copies the first MB after the header to 0x80000400, and only its first 0xF00 bytes are code:
 # the entry point, a ROM read straight off the cartridge bus, and the RNC unpackers that put the main program at
@@ -24,5 +33,7 @@ name = "main"
 rom = 0x800000
 vram = 0x80001300
 text_end = 0x8B1030
+text_end_us_1_2 = 0x8B1180
 data_end = 0x8F7D20
+data_end_us_1_2 = 0x8F7E70
 library = true

@@ -15,7 +15,8 @@ needs no window for TLB-mapped addresses (`RECOMP_KUSEG_WINDOW`).
 
 ## Build it
 
-On Linux with Docker, with the ROM at `roms/turok1.us.z64`:
+On Linux with Docker, with the ROMs at `roms/turok1.us.z64` and `roms/turok1.us_1_2.z64` (one is enough for a page
+that takes that revision only):
 
 ```bash
 tools/build_web.sh                  # [cpus] [cmake arguments]

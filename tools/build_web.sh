@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the page into build/web/TurokRecompiled.html (with its .js, .wasm, .data and coi_serviceworker.js) in the
 # image tools/docker/Dockerfile.web: tools/recompile.sh, then the game's CMake build with Emscripten, ccache in
-# build/ccache-web. It needs roms/turok1.us.z64, as the desktop build does. Linux with Docker; run from anywhere in the
+# build/ccache-web. It needs the ROMs in roms/, as the desktop build does. Linux with Docker; run from anywhere in the
 # checkout:
 #
 #     tools/build_web.sh [cpus] [cmake arguments, e.g. -DN64RECOMP_BROWSER_FAST_LINK=ON for a quick try]

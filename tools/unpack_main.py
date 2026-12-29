@@ -1,5 +1,5 @@
-"""Writes roms/turok1.us.recomp.z64, the ROM N64Recomp and the function finder read: the player's ROM with the game's
-main program unpacked and put after it.
+"""Writes roms/turok1.us.recomp.z64 (USA 1.0) or roms/turok1.us_1_2.recomp.z64 (USA 1.2), the ROM N64Recomp and the
+function finder read: the player's ROM with the game's main program unpacked and put after it.
 
 Turok: Dinosaur Hunter keeps its main program in the ROM as one block packed with Rob Northen's ProPack (RNC method 1).
 The boot code the IPL3 loads (ROM 0x1000, run at 0x80000400) reads the block from the ROM, unpacks it to 0x80001300
@@ -14,17 +14,20 @@ literal length, that many bytes copied straight from the input (byte-aligned, be
 (distance + 1, length + 2) unless it is the chunk's last run. A table entry's value v >= 2 stands for 2^(v-1) plus
 v-1 more bits. The unpacked bytes are checked against the header's CRC-16 (reflected polynomial 0xA001).
 
-Usage, from the repo's root: python3 tools/unpack_main.py [roms/turok1.us.z64]
+Usage, from the repo's root: python3 tools/unpack_main.py [us_1_0|us_1_2]
 """
 import hashlib
 import struct
 import sys
 from pathlib import Path
 
-ROM_SHA1 = "40fb0250c095740031278fb1f82b9937a3895e01"  # Turok: Dinosaur Hunter (USA 1.0), .z64
-PACKED_MAIN = 0x783690  # the boot code's lui/addiu $a0, 0x783690
+# The versions: the name, the ROM (.z64), its SHA-1, and the size of its main program, unpacked, run at 0x80001300.
+VERSIONS = {
+    "us_1_0": ("USA 1.0", "roms/turok1.us.z64", "40fb0250c095740031278fb1f82b9937a3895e01", 0xF7D20),
+    "us_1_2": ("USA 1.2", "roms/turok1.us_1_2.z64", "c7ed00dee20f4235823bcf50d32fa5d6862d6fce", 0xF7E70),
+}
+PACKED_MAIN = 0x783690  # the boot code's lui/addiu $a0, 0x783690, in both versions
 MAIN_ROM = 0x800000  # where the unpacked main goes in the recompiler's ROM: right after the 8 MB of the real one
-MAIN_SIZE = 0xF7D20  # unpacked, run at 0x80001300
 
 
 def crc16(data):
@@ -133,13 +136,17 @@ def unpack(data, off):
 
 
 def main():
-    src = Path(sys.argv[1] if len(sys.argv) > 1 else "roms/turok1.us.z64")
+    version = sys.argv[1] if len(sys.argv) > 1 else "us_1_0"
+    if version not in VERSIONS:
+        sys.exit(f"{version}: not one of {', '.join(VERSIONS)}")
+    name, path, sha1, main_size = VERSIONS[version]
+    src = Path(path)
     rom = src.read_bytes()
-    if hashlib.sha1(rom).hexdigest() != ROM_SHA1:
-        sys.exit(f"{src} is not Turok: Dinosaur Hunter (USA 1.0) as a .z64 (SHA-1 {ROM_SHA1})")
+    if hashlib.sha1(rom).hexdigest() != sha1:
+        sys.exit(f"{src} is not Turok: Dinosaur Hunter ({name}) as a .z64 (SHA-1 {sha1})")
     code = unpack(rom, PACKED_MAIN)
-    assert len(code) == MAIN_SIZE and len(rom) == MAIN_ROM
-    out = src.with_name("turok1.us.recomp.z64")
+    assert len(code) == main_size and len(rom) == MAIN_ROM
+    out = src.with_suffix(".recomp.z64")
     new = rom + code
     if not out.exists() or out.read_bytes() != new:
         out.write_bytes(new)

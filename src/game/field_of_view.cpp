@@ -1,4 +1,5 @@
-// The Graphics tab's Field of View option, from us.toml's hooks: how wide the view is, 100% the game's own.
+// The Graphics tab's Field of View option, from us.toml's hooks: how wide the view is, 100% the game's own. The
+// addresses in the comments are USA 1.0's; the code takes them from addresses.h.
 //
 // The camera (func_80037E3C) works out its perspective's fovy, in degrees, once a frame: a base angle (the float at
 // 0x80119740) times a factor of the camera's own (its struct's +0x15C), at 0x80038524. That one value goes to
@@ -34,6 +35,7 @@
 #include "recomp.h"
 #include "recompui/config.h"
 
+#include "addresses.h"
 #include "turok1.h"
 
 extern "C" int t1_demo_playing(uint8_t* rdram); // demos.cpp
@@ -45,7 +47,6 @@ namespace {
 
     constexpr float kMaxFovy = 160.0f;
 
-    constexpr uint32_t kCinematic = 0x80112B78;
     constexpr uint32_t kMtxSize = 0x40;
     constexpr uint32_t kLoadProjection = 0x01030040; // G_MTX (GBI 1): G_MTX_PROJECTION | G_MTX_LOAD, an Mtx's size
     constexpr uint32_t kBranch = 0x06010000;         // G_DL (GBI 1), G_DL_NOPUSH
@@ -54,9 +55,6 @@ namespace {
 
     // Where the frame's display list starts, from t1_field_of_view_frame_begin.
     uint32_t frame_start = 0;
-
-    // The pointer to the Mtx the view loads (func_80038AE4, at 0x80038C70) and the camera makes.
-    constexpr uint32_t kViewMatrix = 0x800FA310;
 
     // The camera's matrix for the display list, the last it made, and how much wider its view is than the game's own,
     // as the matrix's x and y columns are scaled. The camera runs in the game's update (func_80009F74, 0x8000AA1C),
@@ -143,7 +141,7 @@ void t1::add_field_of_view_option(recomp::config::Config& graphics) {
 extern "C" float t1_field_of_view(uint8_t* rdram, float fovy, uint32_t matrix) {
     float scale = field_of_view.load(std::memory_order_relaxed);
     float scaled = fovy;
-    if (scale != 1.0f && read_word(rdram, kCinematic) == 0 && !t1_demo_playing(rdram)) {
+    if (scale != 1.0f && read_word(rdram, t1_address->cinematic) == 0 && !t1_demo_playing(rdram)) {
         scaled = std::min(fovy * scale, std::max(fovy, kMaxFovy));
     }
     camera_scale = 1.0;
@@ -165,8 +163,8 @@ extern "C" void t1_field_of_view_frame_begin(uint8_t* rdram, uint32_t graphics) 
 // weapon's loaded, and the view's load of the camera's matrix pointed at the world's.
 extern "C" void t1_weapon_view_begin(uint8_t* rdram, uint32_t head_var) {
     world_matrix = 0;
-    if (camera_scale == 1.0 || camera_matrix == 0 || read_word(rdram, kViewMatrix) != camera_matrix ||
-        read_word(rdram, kCinematic) != 0) {
+    if (camera_scale == 1.0 || camera_matrix == 0 || read_word(rdram, t1_address->view_matrix) != camera_matrix ||
+        read_word(rdram, t1_address->cinematic) != 0) {
         return;
     }
     uint32_t list = read_word(rdram, head_var);

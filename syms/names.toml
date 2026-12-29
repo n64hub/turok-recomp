@@ -41,6 +41,7 @@ vram = 0x80001220
 # first thirteen instructions: addiu $sp, $sp, -0x48 here reads as a start, and splits the function in two.
 [[label]]
 vram = 0x80010E00
+vram_us_1_2 = 0x80010F00
 
 # The main program's entry and its first thread's setup.
 
@@ -57,48 +58,59 @@ name = "t1_boot_main"
 
 [[func]]
 vram = 0x8009D570
+vram_us_1_2 = 0x8009D6C0
 name = "osInitialize"
 
 [[func]]
 vram = 0x8009E260
+vram_us_1_2 = 0x8009E3B0
 name = "osCreatePiManager"
 
 [[func]]
 vram = 0x800A0D00
+vram_us_1_2 = 0x800A0E50
 name = "osCreateViManager"
 
 [[func]]
 vram = 0x8009EB20
+vram_us_1_2 = 0x8009EC70
 name = "osContInit"
 
 [[func]]
 vram = 0x8009E984
+vram_us_1_2 = 0x8009EAD4
 name = "osContGetReadData"
 
 [[func]]
 vram = 0x8009F250
+vram_us_1_2 = 0x8009F3A0
 name = "osPfsInitPak"
 
 [[func]]
 vram = 0x800A1760
+vram_us_1_2 = 0x800A18B0
 name = "osPiStartDma"
 
 [[func]]
 vram = 0x800A4C50
+vram_us_1_2 = 0x800A4DA0
 name = "osAiSetFrequency"
 
 [[func]]
 vram = 0x800A4F00
+vram_us_1_2 = 0x800A5050
 name = "osAiSetNextBuffer"
 
 # The audio thread makes audio frames while this reports the AI FIFO not full: the engine's, which paces it
 # (lib/turok-engine/src/audio.cpp).
 [[func]]
 vram = 0x800A4E70
+vram_us_1_2 = 0x800A4FC0
 name = "turok_ai_get_status"
 
 [[func]]
 vram = 0x800AFD50
+vram_us_1_2 = 0x800AFEA0
 name = "osCartRomInit"
 
 # Their internals, named for the reader; nothing calls them once the functions above are replaced. The PI's access
@@ -106,58 +118,72 @@ name = "osCartRomInit"
 
 [[func]]
 vram = 0x8009EA2C
+vram_us_1_2 = 0x8009EB7C
 name = "__osPackReadData"
 
 [[func]]
 vram = 0x8009ED18
+vram_us_1_2 = 0x8009EE68
 name = "__osContGetInitData"
 
 [[func]]
 vram = 0x800A0E88
+vram_us_1_2 = 0x800A0FD8
 name = "viMgrMain"
 
 [[func]]
 vram = 0x800A6030
+vram_us_1_2 = 0x800A6180
 name = "__osTimerServicesInit"
 
 [[func]]
 vram = 0x800A60BC
+vram_us_1_2 = 0x800A620C
 name = "__osTimerInterrupt"
 
 [[func]]
 vram = 0x800A6FE0
+vram_us_1_2 = 0x800A7130
 name = "__osViInit"
 
 [[func]]
 vram = 0x800A73B0
+vram_us_1_2 = 0x800A7500
 name = "__osDevMgrMain"
 
 [[func]]
 vram = 0x800AB070
+vram_us_1_2 = 0x800AB1C0
 name = "osPiGetCmdQueue"
 
 [[func]]
 vram = 0x800A12A0
+vram_us_1_2 = 0x800A13F0
 name = "_VirtualToPhysicalTask"
 
 [[func]]
 vram = 0x800A7130
+vram_us_1_2 = 0x800A7280
 name = "__osPiCreateAccessQueue"
 
 [[func]]
 vram = 0x800A7180
+vram_us_1_2 = 0x800A72D0
 name = "__osPiGetAccess"
 
 [[func]]
 vram = 0x800A71C4
+vram_us_1_2 = 0x800A7314
 name = "__osPiRelAccess"
 
 [[func]]
 vram = 0x800A8420
+vram_us_1_2 = 0x800A8570
 name = "__osSiCreateAccessQueue"
 
 [[func]]
 vram = 0x800A84B4
+vram_us_1_2 = 0x800A8604
 name = "__osSiRelAccess"
 
 # Development-hardware code at the text's end: writes to cop0 register 7, which a retail console doesn't have, and a
@@ -165,4 +191,5 @@ name = "__osSiRelAccess"
 
 [[func]]
 vram = 0x800B2300
+vram_us_1_2 = 0x800B2450
 name = "t1_DevCop0"

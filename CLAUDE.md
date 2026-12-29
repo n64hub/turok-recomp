@@ -1,7 +1,7 @@
 # CLAUDE.md
 
-A static recompilation of the N64 *Turok: Dinosaur Hunter* (USA 1.0) with N64Recomp, N64ModernRuntime, RecompFrontend
-and RT64. The functions are found in the ROM, with no decompilation. Almost all of it is written by AI agents, so this
+A static recompilation of the N64 *Turok: Dinosaur Hunter* (USA 1.0 and 1.2) with N64Recomp, N64ModernRuntime,
+RecompFrontend and RT64. The functions are found in the ROM, with no decompilation. Almost all of it is written by AI agents, so this
 file is what the next one needs: the rules, where things are, and the facts about the game the code can't say on its
 own.
 
@@ -12,17 +12,27 @@ share is `lib/turok-engine` (n64hub/turok-engine, its README says what is there 
 there, then move this repo's submodule onto the commit. Turok 1 came before the engine family's TLB-mapped code, so it
 takes from the engine only what fits (the finder, the Controller Pak, the FPU mode, osClockRate, widescreen).
 
-- `tools/unpack_main.py`: unpacks the main program (RNC method 1) from `roms/turok1.us.z64` into
-  `roms/turok1.us.recomp.z64`, which is what the finder, N64Recomp and RSPRecomp read. `tools/recompile.sh` runs it.
+- One program plays USA 1.0 and 1.2. The recompiled code is a set for each (`RecompiledFuncs/us_1_0`, `us_1_2`), made
+  from the ROMs the build has; everything written by hand is one for both. Where an address differs, 1.2's stands
+  beside 1.0's: in the TOML files as a key with `_us_1_2` after it, for the code as a column of the table in
+  `src/main/versions.cpp`, read through `t1_address` (`include/addresses.h`), which the hooks' text uses too. Never an
+  address of the game's as a number in `src/` or a hook's text, and a difference in behaviour is an `if` on the version
+  at run time. A new hook needs both addresses. The addresses in this file and in comments are 1.0's.
+- `tools/unpack_main.py`: unpacks the main program (RNC method 1) from `roms/turok1.us.z64` (1.0) into
+  `roms/turok1.us.recomp.z64`, or from `roms/turok1.us_1_2.z64` into `roms/turok1.us_1_2.recomp.z64`, which is what the
+  finder, N64Recomp and RSPRecomp read. `tools/recompile.sh` runs it.
+- `tools/version_toml.py`: writes a TOML file's 1.2 copy (`us.us_1_2.toml`, not in git) from the file with both.
 - `syms/layout.toml`: where the code is (the boot code at 0x80000400, the main program at 0x80001300).
-  `syms/names.toml`: the names known, kept for good. `syms/turok1.us.syms.toml`: written from both and the ROM by
+  `syms/names.toml`: the names known, kept for good. `syms/turok1.us.syms.toml` (1.0) and
+  `syms/turok1.us_1_2.syms.toml`: written from both and the ROM by
   `lib/turok-engine/tools/gen_syms.py`, never by hand.
 - `us.toml`: N64Recomp's configuration, with the stubs, the natives (`ignored`) and the hooks; `tools/recompile.sh`
-  writes `RecompiledFuncs/` with it, and the audio microcode with `aspMain.us.toml`.
+  writes `RecompiledFuncs/` with it for each ROM there is, and the audio microcode with `aspMain.us.toml`.
 - `patches/` and `patches.toml`: MIPS C recompiled into PatchesLib. `ui_funcs.h`, `patch_helpers.h` and
   `recompui_event_structs.h` are RecompFrontend's.
-- `src/main/main.cpp`: RecompFrontend's main with the GameEntry. `src/main/register_overlays.cpp`: the code sections,
-  and the main program's functions registered where the boot code unpacks it. `src/game/`: the settings, the boot
+- `src/main/main.cpp`: RecompFrontend's main with a GameEntry for each version. `src/main/versions.cpp`: the versions,
+  their addresses, and the main program's functions registered where the boot code unpacks it.
+  `src/main/game_code.cpp`: a version's code sections, compiled once for each. `src/game/`: the settings, the boot
   code's ROM read (`boot.cpp`), the natives the patches call, the frame's hook for the engine's widescreen
   (`widescreen.cpp`), the Graphics tab's Field of View with its camera and weapon hooks (`field_of_view.cpp`),
   and what the title's demos need to play as they were recorded (`demos.cpp`).
@@ -49,8 +59,8 @@ takes from the engine only what fits (the finder, the Controller Pak, the FPU mo
 ## Rules
 
 - No ROMs, ROM-derived assets or extracted game data in git, CI or PRs (`tools/ci/check_repo.py` checks). Only the
-  names, addresses and sizes in `syms/` and the layout file. The ROMs are `roms/turok1.us.z64` and the unpacked
-  `roms/turok1.us.recomp.z64`, never committed.
+  names, addresses and sizes in `syms/` and the layout file. The ROMs are in `roms/`, as they are and
+  unpacked, never committed.
 - Nothing here comes from a decompilation of the game or from its original source: names are worked out from the
   ROM's code.
 - CI builds everything but the ROM-generated sources, without linking, on Windows and Linux. turok-engine's CI calls
@@ -60,11 +70,11 @@ takes from the engine only what fits (the finder, the Controller Pak, the FPU mo
 
 - The IPL3 copies the first MB after the header to 0x80000400. Only its first 0xF00 bytes are code: the entry point,
   a ROM read straight off the cartridge bus (`t1_boot_rom_read`, a native here) and the RNC unpackers. It reads the
-  main program from ROM 0x783690 (packed, RNC method 1), unpacks it to 0x80001300 (0xF7D20 bytes), clears its bss to
-  0x8013A130 and jumps to it. All of the code runs in kseg0; nothing is TLB-mapped.
+  main program from ROM 0x783690 (packed, RNC method 1), unpacks it to 0x80001300 (0xF7D20 bytes; 0xF7E70 in 1.2), clears
+  its bss to 0x8013A130 (0x8013A280) and jumps to it. All of the code runs in kseg0; nothing is TLB-mapped.
 - The main program is in N64Recomp's section table at ROM 0x800000, past the real ROM's 8 MB, where
   `tools/unpack_main.py` puts it. No DMA ever reads that range, so on_init registers its functions
-  (`t1::register_main_program`).
+  (`t1::start_version`).
 - Its libultra is older than n64sym's signatures for the functions the runtime replaces (osInitialize, the managers,
   osContInit, osPiStartDma, osAi*): `syms/names.toml` names them, found by their calls and registers.
 - It does its DMA through libultra's PI manager (osPiStartDma), unlike the later games' own DMA threads.

@@ -13,22 +13,16 @@
 // walk into it. So while a demo plays, what the widened pyramid takes in is drawn all the same, and what the word says
 // is in view is what the game's own does.
 //
-// The word at +0x8 of the struct is set while a demo plays.
+// The word at +0x8 of the struct is set while a demo plays. The addresses in the comments are USA 1.0's; the code takes
+// them from addresses.h.
 
 #include <cstring>
 
 #include "recomp.h"
 
-extern "C" {
-    void func_800156A4(uint8_t* rdram, recomp_context* ctx); // a point (a1) through a matrix (a0), to a2
-    void func_80084740(uint8_t* rdram, recomp_context* ctx); // a view pyramid's planes, to a0
-    void func_80018A18(uint8_t* rdram, recomp_context* ctx); // the box on the ground of a1 points at a2, to a0
-    void func_8008487C(uint8_t* rdram, recomp_context* ctx); // whether any of a1 points at a2 is in the planes at a0
-}
+#include "addresses.h"
 
 namespace {
-    constexpr uint32_t kCameraToWorld = 0x801195B4;
-
     // The game's own view, as the camera last made it: six planes (a point and a normal each), and the box's low x and
     // z, then its high ones.
     constexpr uint32_t kPlaneWords = 6 * 6;
@@ -49,8 +43,7 @@ namespace {
 }
 
 extern "C" int t1_demo_playing(uint8_t* rdram) {
-    constexpr uint32_t kDemo = 0x8012889C;
-    return MEM_W(0x8, address(kDemo)) != 0;
+    return MEM_W(0x8, address(t1_address->demo)) != 0;
 }
 
 // The camera (func_80037E3C) has made its view pyramid's 5 points, in its own space, and is about to move them into the
@@ -65,10 +58,10 @@ extern "C" void t1_demo_view(uint8_t* rdram, recomp_context* ctx, uint32_t point
     const uint32_t stack = (uint32_t)ctx->r29 - kStack;
     ctx->r29 = address(stack);
     for (uint32_t offset = 0; offset < 5 * 12; offset += 12) {
-        ctx->r4 = address(kCameraToWorld);
+        ctx->r4 = address(t1_address->camera_to_world);
         ctx->r5 = address(points + offset);
         ctx->r6 = address(stack + kPoints + offset);
-        func_800156A4(rdram, ctx);
+        LOOKUP_FUNC(t1_address->transform_point)(rdram, ctx);
     }
     ctx->r4 = address(stack + kPlanes);
     ctx->r5 = address(stack + kPoints);
@@ -76,11 +69,11 @@ extern "C" void t1_demo_view(uint8_t* rdram, recomp_context* ctx, uint32_t point
     ctx->r7 = address(stack + kPoints + 24);
     MEM_W(0x10, address(stack)) = (int32_t)(stack + kPoints + 36);
     MEM_W(0x14, address(stack)) = (int32_t)(stack + kPoints + 48);
-    func_80084740(rdram, ctx);
+    LOOKUP_FUNC(t1_address->pyramid_planes)(rdram, ctx);
     ctx->r4 = address(stack + kBox);
     ctx->r5 = 5;
     ctx->r6 = address(stack + kPoints);
-    func_80018A18(rdram, ctx);
+    LOOKUP_FUNC(t1_address->ground_box)(rdram, ctx);
     for (uint32_t i = 0; i < kPlaneWords; i++) {
         own_planes[i] = (uint32_t)MEM_W(4 * i, address(stack + kPlanes));
     }
@@ -115,7 +108,7 @@ extern "C" void t1_demo_object_in_view(uint8_t* rdram, recomp_context* ctx, uint
         ctx->r5 = 8;
         ctx->r6 = address(corners);
         ctx->r7 = address(corners);
-        func_8008487C(rdram, ctx);
+        LOOKUP_FUNC(t1_address->points_in_planes)(rdram, ctx);
         in_view = (uint32_t)ctx->r2 != 0;
         *ctx = saved;
     }

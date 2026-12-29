@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the desktop program's release, for Windows and for Linux, and publishes both as one GitHub release. CI has no
 # ROM (none is ever uploaded), so it can't recompile the game; a release is built where the ROM is, from
-# roms/turok1.us.z64, and holds nothing from it: the player picks theirs with Load ROM.
+# the ROMs in roms/, one of each version, and holds nothing from them: the player picks theirs with Load ROM.
 #
 #     tools/release.sh windows   # Git Bash on Windows, with the README's toolchain: out/<name>-windows-x64.zip
 #     tools/release.sh linux     # Linux with Docker: out/<name>-linux-x64.tar.gz
@@ -82,7 +82,10 @@ unpatch() {
 }
 
 setup() {
-    [ -f roms/turok1.us.z64 ] || { echo "no roms/turok1.us.z64 (README, Building)" >&2; exit 1; }
+    # Both: a release built from one would refuse the other's ROM.
+    for rom in roms/turok1.us.z64 roms/turok1.us_1_2.z64; do
+        [ -f "$rom" ] || { echo "no $rom (README, The ROM)" >&2; exit 1; }
+    done
     unpatch
     git submodule sync -q --recursive
     git submodule update --init --recursive
@@ -165,6 +168,7 @@ boot)
         exit 1
     }
     bash "$boot" "$archive" roms/turok1.us.z64 turok1.n64.us.1.0 "out/boot-$2" "${@:3}"
+    bash "$boot" "$archive" roms/turok1.us_1_2.z64 turok1.n64.us.1.2 "out/boot-$2-us_1_2" "${@:3}"
     ;;
 publish)
     notes="releases/$tag.md"

@@ -1,0 +1,53 @@
+--- a/recompui/src/base/ui_launcher.cpp
++++ b/recompui/src/base/ui_launcher.cpp
+@@ -428,10 +428,28 @@
+ #endif
+     }
+ 
++    void GameOptionsMenu::add_rom_version(const std::u8string& version_game_id) {
++        other_versions.push_back(version_game_id);
++        if (!rom_valid && recomp::is_rom_valid(version_game_id)) {
++            game_id = version_game_id;
++            rom_valid = true;
++        }
++    }
++
+     void GameOptionsMenu::select_rom(std::function<void(bool)> callback) {
+         recompui::file::open_file_dialog([this, callback](bool success, const std::filesystem::path& path) {
+             if (success) {
+                 recomp::RomValidationError rom_error = recomp::select_rom(path, this->game_id);
++                // Not this version's: one of the others'. If it is none of them, what is said is about the first.
++                for (const std::u8string& version : this->other_versions) {
++                    if (rom_error == recomp::RomValidationError::Good) {
++                        break;
++                    }
++                    if (recomp::select_rom(path, version) == recomp::RomValidationError::Good) {
++                        this->game_id = version;
++                        rom_error = recomp::RomValidationError::Good;
++                    }
++                }
+                 switch (rom_error) {
+                     case recomp::RomValidationError::Good:
+                         callback(true);
+--- a/recompui/src/base/ui_launcher.h
++++ b/recompui/src/base/ui_launcher.h
+@@ -18,6 +18,8 @@
+         std::vector<GameOption *> options;
+         GameOption *start_game_option = nullptr;
+         std::u8string game_id;
++        // The game's other versions whose ROMs the launcher takes too (add_rom_version).
++        std::vector<std::u8string> other_versions;
+         std::string mod_game_id;
+         std::string game_display_name;
+         std::span<const char> game_thumbnail;
+@@ -28,6 +30,10 @@
+     public:
+         GameOptionsMenu(ResourceId rid, Element* parent, std::u8string game_id, std::string mod_game_id, std::string game_display_name, std::span<const char> game_thumbnail, GameOptionsMenuLayout layout = GameOptionsMenuLayout::Center);
+ 
++        // Another version of the game, registered under its own game ID: its ROM is taken as the game's own is, and the
++        // menu starts the version the player has the ROM of, the first added if more than one. Before the options are.
++        void add_rom_version(const std::u8string& version_game_id);
++
+         GameOption *add_option(const std::string& title, std::function<void()> callback);
+ 
+         GameOption *add_start_game_or_load_rom_option(const std::string& load_rom_title = "Load ROM", const std::string& start_game_title = "Start Game");

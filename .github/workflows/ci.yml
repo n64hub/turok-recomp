@@ -165,7 +165,7 @@ jobs:
         shell: bash
         run: |
           objs=$(ninja -C build -t targets all |
-            grep -oE '^CMakeFiles/TurokRecompiled\.dir/[^:]+\.obj' | grep -v register_overlays)
+            grep -oE '^CMakeFiles/TurokRecompiled\.dir/[^:]+\.obj')
           [ -n "$objs" ] || { echo "no object targets found"; exit 1; }
           echo "$objs"
           ninja -C build $objs
@@ -301,7 +301,7 @@ jobs:
       - name: Compile the game's own sources
         run: |
           objs=$(ninja -C build -t targets all |
-            grep -oE '^CMakeFiles/TurokRecompiled\.dir/[^:]+\.o' | grep -v register_overlays)
+            grep -oE '^CMakeFiles/TurokRecompiled\.dir/[^:]+\.o')
           [ -n "$objs" ] || { echo "no object targets found"; exit 1; }
           echo "$objs"
           ninja -C build $objs
